@@ -95,8 +95,13 @@ orbitToVector3 (CameraState yaw pitch dist) =
       z = dist * cosPitch * cos yaw
   in Vector3 x y z
 
-dt :: Float
-dt = 0.5
+-- | Initial integration step in ms; adjustable at runtime with the dt slider.
+defaultDt :: Float
+defaultDt = 0.5
+
+minDt, maxDt :: Float
+minDt = 0.01
+maxDt = 2.0
 
 -- | Cyclic successor / predecessor for keyboard navigation of the preset list.
 nextPreset, prevPreset :: IzhPreset -> IzhPreset
@@ -123,7 +128,7 @@ loadStyleNamed s         = guiLoadStyle ("assets/styles/" ++ s ++ ".rgs")
 -- Preset list layout
 listX, listY, listW, listRowH :: Float
 listX    = 20
-listY    = 370
+listY    = 400
 listW    = 260
 listRowH = 24
 
@@ -141,6 +146,7 @@ run cfg = withWindow cfg.windowWidth cfg.windowHeight cfg.windowName 60 $ \_ -> 
   dRef          <- newIORef startParams.zd
   iRef          <- newIORef cfg.initialI
   styleRef      <- newIORef (0 :: Int)
+  dtRef         <- newIORef defaultDt
   -- Must run after the window (and its GL context) exists.
   loadStyleNamed (styleAt 0)
   let maxPoints = 15000 :: Int
@@ -187,6 +193,7 @@ run cfg = withWindow cfg.windowWidth cfg.windowHeight cfg.windowName 60 $ \_ -> 
     c    <- readIORef cRef
     d    <- readIORef dRef
     iCur <- readIORef iRef
+    dt   <- readIORef dtRef
     selected <- readIORef presetRef
     let current  = IzhikevichParams a b c d
         modified = current /= (preset selected :: IzhikevichParams Float)
@@ -265,10 +272,17 @@ run cfg = withWindow cfg.windowWidth cfg.windowHeight cfg.windowName 60 $ \_ -> 
       (_, i') <- guiSlider (Rectangle 100 255 200 20) (Just "I") (Just (showF iCur)) iCur (-10.0) 40.0
       writeIORef iRef i'
 
-      redrawClicked <- guiButton (Rectangle 20 290 120 30) (Just "Redraw")
+      -- dt (ms per simulation step). tau = delaySteps * dt, so this also
+      -- stretches the delay-embedding lag.
+      (_, dt') <- guiSlider (Rectangle 100 285 200 20) (Just "dt")
+                    (Just (showF3 dt ++ " ms  tau=" ++ showF (fromIntegral delaySteps * dt)))
+                    dt minDt maxDt
+      writeIORef dtRef dt'
+
+      redrawClicked <- guiButton (Rectangle 20 320 120 30) (Just "Redraw")
       when redrawClicked restart
 
-      drawText ("Style: " ++ styleAt styleIdx ++ "  (T to cycle)") 150 297 18 white
+      drawText ("Style: " ++ styleAt styleIdx ++ "  (T to cycle)") 150 327 18 white
 
       -- Preset list: drawn after the sliders so a click here wins this frame.
       guiLabel (Rectangle listX (listY - 26) listW 20) "Presets (click or Up/Down)"
@@ -286,6 +300,9 @@ run cfg = withWindow cfg.windowWidth cfg.windowHeight cfg.windowName 60 $ \_ -> 
 
     showF :: Float -> String
     showF x = show (fromIntegral (round (x * 100)) / 100 :: Float)
+
+    showF3 :: Float -> String
+    showF3 x = show (fromIntegral (round (x * 1000)) / 1000 :: Float)
 
     drawAxes :: Float -> IO ()
     drawAxes s = do
