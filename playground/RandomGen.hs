@@ -8,7 +8,7 @@ import System.Random ( StdGen
 import SSMonad ( evalStateT
                , initialConfig
                , nextRandom
-               , SS(..) )
+               , NeatM(..) )
 
 main :: IO ()
 main = do
@@ -40,10 +40,10 @@ main = do
       , r2
       , r3
       , r4) <- evalStateT ( do
-                              rnum1 <- runSS $ nextRandom (0   :: Int,    10  :: Int)
-                              rnum2 <- runSS $ nextRandom (0.0 :: Double, 1.0 :: Double)
-                              rnum3 <- runSS $ nextRandom (0.0 :: Double, 1.0 :: Double)
-                              rnum4 <- runSS $ nextRandom (0.0 :: Double, 1.0 :: Double)
+                              rnum1 <- runNM $ nextRandom (0   :: Int,    10  :: Int)
+                              rnum2 <- runNM $ nextRandom (0.0 :: Double, 1.0 :: Double)
+                              rnum3 <- runNM $ nextRandom (0.0 :: Double, 1.0 :: Double)
+                              rnum4 <- runNM $ nextRandom (0.0 :: Double, 1.0 :: Double)
                               return (rnum1, rnum2, rnum3, rnum4)
                           ) iconfig
     putStrLn $    "r1: " ++ show r1

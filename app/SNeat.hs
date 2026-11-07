@@ -6,7 +6,7 @@ module Main where
 import Engine.NEAT
     ( liftIO
     , evalStateT
-    , SS(runSS)
+    , NeatM(runNM)
     , initialConfig
     , nextSequenceNumber
     , nextInnovationNumber
@@ -15,11 +15,11 @@ import Engine.NEAT
 main :: IO ()
 main = do
   let iconfig = initialConfig
-  _ <- evalStateT (runSS mainSS) iconfig
+  _ <- evalStateT (runNM mainNM) iconfig
   return ()
 
-mainSS :: SS Double ()
-mainSS = do 
+mainNM :: NeatM Double ()
+mainNM = do 
   s1 <- nextSequenceNumber 
   s2 <- nextSequenceNumber 
   s3 <- nextSequenceNumber
@@ -31,7 +31,7 @@ mainSS = do
     ++ " and Innov " ++ show ar
     ++ "\n and the config: " ++ show cfg
     where
-      seqtest :: SS Double [Int]
+      seqtest :: NeatM Double [Int]
       seqtest = do
         ss4 <- nextInnovationNumber
         ss5 <- nextInnovationNumber

@@ -13,7 +13,7 @@ module Engine.NEAT.NeatMonad ( module RealNum
                              , nextRandom
                              , nextSequenceNumber
                              , nextInnovationNumber
-                             , SS(..)
+                             , NeatM(..)
                              , nsi
                              , nxi
                              , Random(..)
@@ -85,7 +85,7 @@ instance Show a => Show (Config a) where
     where
       rngShow = "<IO StdGen>"
 
-newtype SS r a = SS { runSS :: StateT (Config r) IO a }
+newtype NeatM r a = NeatM { runNM :: StateT (Config r) IO a }
              deriving ( Functor
                       , Applicative
                       , Monad
@@ -112,15 +112,15 @@ initialConfig = Config { population_size   = 100
                        , base_out_address  = "tcp://127.0.0.1:"
                        }
 
-getConfig :: SS a (Config a)
-getConfig = SS get
+getConfig :: NeatM a (Config a)
+getConfig = NeatM get
 
-updateConfig :: Config a -> SS a ()
-updateConfig newconf = SS $ put newconf
+updateConfig :: Config a -> NeatM a ()
+updateConfig newconf = NeatM $ put newconf
 
 -- TODO: The following two monads share similar functionality and should
 -- TODO: be DRYed up. Or not bother?
-nextSequenceNumber :: SS r Int
+nextSequenceNumber :: NeatM r Int
 nextSequenceNumber = do
   config <- getConfig
   let next' = config.sequence_number
@@ -128,7 +128,7 @@ nextSequenceNumber = do
   updateConfig uconf
   pure next'
 
-nextInnovationNumber :: SS r Int
+nextInnovationNumber :: NeatM r Int
 nextInnovationNumber = do
   config <- getConfig
   let next_innov = config.innovation_number
@@ -136,13 +136,13 @@ nextInnovationNumber = do
   updateConfig uconf
   return next_innov
 
-nsi :: SS r Int
+nsi :: NeatM r Int
 nsi = nextSequenceNumber
 
-nxi :: SS r Int
+nxi :: NeatM r Int
 nxi = nextInnovationNumber
 
-nextRandom :: forall a. (RealNum a, Random a) => (a, a) -> SS a a
+nextRandom :: forall a. (RealNum a, Random a) => (a, a) -> NeatM a a
 nextRandom (from, to) = do
   cfg <- getConfig
   rn <- liftIO $ do

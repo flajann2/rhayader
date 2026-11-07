@@ -7,7 +7,7 @@ import Engine.NEAT
     ( Critter(number_outputs, nodes, connections, number_inputs)
     , Role(Output, Input, Hidden)
     , NLoc(..)
-    , SS(runSS)
+    , NeatM(runNM)
     , Config(population_size)
     , liftIO
     , getConfig
@@ -27,14 +27,14 @@ import Engine.NEAT
 import Test.Hspec
 
 main :: IO ()
-main = evalStateT (runSS mainSS) initialConfig
+main = evalStateT (runNM mainNM) initialConfig
 
 -- | Deterministic test placement: node i sits at (i, 0, 0).
 at :: Double -> NLoc Double
 at i = NLoc i 0 0
 
-mainSS :: SS Double ()
-mainSS = do
+mainNM :: NeatM Double ()
+mainNM = do
   cfg     <- getConfig
   critter <- mkCritter [ node mkRegular              Input  (at 0)
                        , node mkRegular             Input  (at 1)

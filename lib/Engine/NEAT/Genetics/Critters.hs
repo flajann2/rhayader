@@ -12,7 +12,7 @@ import Engine.NEAT.NeatMonad
     , nxi
     , liftIO
     , Config(num_outputs, num_inputs)
-    , SS
+    , NeatM
     , Random(..)) 
 import RealNum
 import Engine.NEAT.Genetics.Genes
@@ -38,20 +38,20 @@ data Critter a = Critter { nodes        :: [Node a]
                        } deriving Show
 
 class Eval a where
-  ecrit :: [a] -> SS a [a]
-  epop  :: [a] -> SS a [[a]]
+  ecrit :: [a] -> NeatM a [a]
+  epop  :: [a] -> NeatM a [[a]]
 
 node :: NType a -> Role -> NLoc a -> Node a
 node nt r l = Node { ntype = nt, role = r, loc = l }
 
-rloc :: (RealNum a, Random a) => SS a (NLoc a)
+rloc :: (RealNum a, Random a) => NeatM a (NLoc a)
 rloc = NLoc <$> rc <*> rc <*> rc
   where rc = nextRandom (-1.0, 1.0)
 
-rwei :: (RealNum a, Random a) => SS a a
+rwei :: (RealNum a, Random a) => NeatM a a
 rwei = nextRandom (0.0, 5.0)
 
-conn :: (RealNum a, Random a) => Int -> Int -> SS a Int -> SS a (Connection a)
+conn :: (RealNum a, Random a) => Int -> Int -> NeatM a Int -> NeatM a (Connection a)
 conn in' out' innov = do
   innov' <- innov
   rwei'  <- rwei
@@ -62,7 +62,7 @@ conn in' out' innov = do
                       , enabled    = True
                       }
 
-mkCritter :: [Node a] -> [SS a (Connection a)] -> SS a (Critter a)
+mkCritter :: [Node a] -> [NeatM a (Connection a)] -> NeatM a (Critter a)
 mkCritter ns cs = do
   cfg <- getConfig
   cs' <- mapM id cs
@@ -85,7 +85,7 @@ mkCritter ns cs = do
       findHidden :: [Int]
       findHidden = [i | (n, i) <- zip ns [0..], n.role == Hidden]
 
-genCritter :: forall a. (RealNum a, Random a) => SS a (Critter a)
+genCritter :: forall a. (RealNum a, Random a) => NeatM a (Critter a)
 genCritter = do
   cfg <- getConfig
   let conns = genconn cfg.num_inputs cfg.num_outputs
@@ -96,8 +96,8 @@ genCritter = do
   outs <- nodes cfg.num_outputs Output
   mkCritter (ins ++ outs) conns
   where
-    nodes :: Int -> Role -> SS a [Node a]
+    nodes :: Int -> Role -> NeatM a [Node a]
     nodes cnt r = replicateM cnt (node mkRegular r <$> rloc)
 
-    genconn :: Int -> Int -> [SS a (Connection a)]
+    genconn :: Int -> Int -> [NeatM a (Connection a)]
     genconn ins outs = [conn i j nxi | i <- [0..(ins-1)], j <- [ins..(ins+outs-1)]]

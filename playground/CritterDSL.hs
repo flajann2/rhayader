@@ -6,9 +6,9 @@ default (Double)
 main :: IO ()
 main = do
   let iconfig = initialConfig
-  evalStateT (runSS mainSS) iconfig
+  evalStateT (runNM mainNM) iconfig
 
-mainSS :: SS ()
-mainSS = do 
+mainNM :: NeatM ()
+mainNM = do 
   critter <- genCritter
   liftIO $ pPrint critter
