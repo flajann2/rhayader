@@ -1,7 +1,7 @@
 {-# LANGUAGE DuplicateRecordFields #-}
 
-module Engine.NEAT ( module SSMonad
-                   , module RealNum
+module Engine.NEAT ( module RealNum
+                   , module Engine.NEAT.NeatMonad 
                    , module Engine.NEAT.Genetics.Genes
                    , module Engine.NEAT.Genetics.Neurons
                    , module Engine.NEAT.Genetics.Critters
@@ -10,7 +10,7 @@ module Engine.NEAT ( module SSMonad
                    , pPrint
                    ) where
 
-import SSMonad
+import Engine.NEAT.NeatMonad
 import RealNum
 import Engine.NEAT.Genetics.Genes
 import Engine.NEAT.Genetics.Neurons

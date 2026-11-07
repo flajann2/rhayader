@@ -8,6 +8,7 @@ module Engine.NEAT.Genetics.Genes ( NType(..)
                                   , Role(..)
                                   , Node(..)
                                   , Connection(..)
+                                  , NLoc(..)
                                   , mkPyramidal
                                   , mkPurkinje
                                   , mkRegular
@@ -45,9 +46,18 @@ data Role = Input
           | Output
           | Hidden
           deriving (Show, Eq)
+
+-- | NLoc -- location of the node in the cortical column.
+--   We initially want this to be between [-1, +1]
+--   but we may change our mind on this later. TODO
+
+data NLoc a = NLoc { nx, ny, nz :: !a}
+          | NotUsed
+          deriving (Show, Eq)
 -- |
-data Node a = Node { ntype    :: NType a
-                   , role     :: Role
+data Node a = Node { ntype :: NType a
+                   , role  :: Role
+                   , loc   :: NLoc a
                    } deriving (Show, Eq)
 
 -- | Connection between nodes (neurons) which are evolvable.

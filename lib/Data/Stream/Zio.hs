@@ -21,7 +21,7 @@ import GHC.Generics (Generic)
 
 import Data.ULID
 import Data.WideWord.Word128
-import SSMonad ( SS, getConfig )
+import Engine.NEAT.NeatMonad ( SS, getConfig )
 import RealNum
 import GHC.Plugins (assertPprMaybe)
 

@@ -59,11 +59,11 @@ library
     autogen-modules: Paths_rhayader
     exposed-modules:
         Engine.NEAT
-      , SSMonad
       , RealNum
       , Engine.Clock
       , Engine.AI
       , Engine.Combinators
+      , Engine.NEAT.NeatMonad
       , Engine.NEAT.Evolution.Goals
       , Engine.NEAT.Evolution.GoalTypes
       , Engine.NEAT.Genetics.Critters

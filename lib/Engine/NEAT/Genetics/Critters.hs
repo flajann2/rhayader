@@ -5,7 +5,8 @@
 
 module Engine.NEAT.Genetics.Critters where
 
-import SSMonad
+import Control.Monad (replicateM)
+import Engine.NEAT.NeatMonad
     ( getConfig
     , nextRandom
     , nxi
@@ -15,10 +16,12 @@ import SSMonad
     , Random(..)) 
 import RealNum
 import Engine.NEAT.Genetics.Genes
-    ( mkRegular, NType, Connection(..), Node(..), Role(..) )
---- import Control.Monad (mapM)
---- import GHC.Cmm.Utils (mkRODataLits)
---- import GHC.Builtin.Uniques (mkRegClassUnique)
+    ( mkRegular
+    , NType
+    , Connection(..)
+    , Node(..)
+    , Role(..)
+    , NLoc(..))
 
 -- |Critter comprises the nodes, which are really the neurons,
 --  and the indices inputs, outputs, and hidden, which defines
@@ -38,9 +41,12 @@ class Eval a where
   ecrit :: [a] -> SS a [a]
   epop  :: [a] -> SS a [[a]]
 
-node :: NType a -> Role -> Node a
-node nt r = Node { ntype = nt
-                 , role = r }
+node :: NType a -> Role -> NLoc a -> Node a
+node nt r l = Node { ntype = nt, role = r, loc = l }
+
+rloc :: (RealNum a, Random a) => SS a (NLoc a)
+rloc = NLoc <$> rc <*> rc <*> rc
+  where rc = nextRandom (-1.0, 1.0)
 
 rwei :: (RealNum a, Random a) => SS a a
 rwei = nextRandom (0.0, 5.0)
@@ -83,16 +89,15 @@ genCritter :: forall a. (RealNum a, Random a) => SS a (Critter a)
 genCritter = do
   cfg <- getConfig
   let conns = genconn cfg.num_inputs cfg.num_outputs
-  _ <- liftIO $ putStrLn $ show cfg.num_inputs
-  _ <- liftIO $ putStrLn $ show cfg.num_outputs
-  _ <- liftIO $ putStrLn $ show $ length conns
-  crit <- mkCritter ((nodes (cfg.num_inputs)  Input [])
-                  ++ (nodes (cfg.num_outputs) Output [])) conns
-  return crit
+  liftIO $ print cfg.num_inputs
+  liftIO $ print cfg.num_outputs
+  liftIO $ print (length conns)
+  ins  <- nodes cfg.num_inputs  Input
+  outs <- nodes cfg.num_outputs Output
+  mkCritter (ins ++ outs) conns
   where
-    nodes :: Int -> Role -> [Node a] -> [Node a]
-    nodes 0 _ ns = ns
-    nodes cnt r ns = nodes (cnt - 1) r $ (node mkRegular r) : ns
+    nodes :: Int -> Role -> SS a [Node a]
+    nodes cnt r = replicateM cnt (node mkRegular r <$> rloc)
 
     genconn :: Int -> Int -> [SS a (Connection a)]
     genconn ins outs = [conn i j nxi | i <- [0..(ins-1)], j <- [ins..(ins+outs-1)]]
