@@ -7,13 +7,16 @@
     - [[#spiking-neat][Spiking NEAT]]
       - [[#introduction][Introduction]]
         - [[#what-is-spiking-neat][What is Spiking NEAT?]]
+        - [[#what-is-heirarchial-temporal-memory-htm][What is Heirarchial Temporal Memory (HTM)?]]
+        - [[#what-are-sdrs][What are SDRs?]]
       - [[#installation][Installation]]
       - [[#development][Development]]
         - [[#this-project][This Project]]
-        - [[#interfacing-witth-spiking-neat-preliminary][Interfacing witth Spiking NEAT (Preliminary)]]
-          - [[#multiple-simultaneous-populations][Multiple simultaneous populations?]]
-          - [[#seperate-eval-client][Seperate Eval Client?]]
-        - [[#izhikevich-parameters-for-various-neuron-types][Izhikevich Parameters for various neuron types]]
+        - [[#spiking-neat-1][Spiking NEAT]]
+          - [[#interfacing-with-spiking-neat-preliminary][Interfacing with Spiking NEAT (Preliminary)]]
+            - [[#multiple-simultaneous-populations][Multiple simultaneous populations?]]
+            - [[#seperate-eval-client][Seperate Eval Client?]]
+          - [[#izhikevich-parameters-for-various-neuron-types][Izhikevich Parameters for various neuron types]]
     - [[#heirarchial-temporal-memory-htm][Heirarchial Temporal Memory (HTM)]]
     - [[#pytorch-integration][PyTorch Integration]]
     - [[#tensorflow-integration][TensorFlow Integration]]
@@ -22,7 +25,7 @@
 ** The usual stuff
   #+CAPTION: Rhayader
   #+ATTR_ORG: :width 150
-  [[[[./images/rhayader_purjinke_0.jpg]]]]
+  [[./images/rhayader_purjinke_0.jpg]]  
   #+BEGIN_EXPORT html
   <img src="./images/rhayader_purjinke_0.jpg" alt="Rhayader" width="150"/>
   #+END_EXPORT 
@@ -38,11 +41,36 @@
       leverage **Izhikevich Logistics** as the activation function. This
       will require several iterations to converge on the activation,
       and the resultant spike trains shall be encoded.
-**** Installation
+***** What is Heirarchial Temporal Memory (HTM)?
+      HTM is the brain child of Jeff Hawkings and Numenta. It attempts 
+      to mirror the functionality of Cortical Columns. 
+***** What are SDRs?
+      Sparse Distributed Representations are a means by which a large
+      bit field represents input or output. A small percentage of the bits
+      are activated at any one time. These leads to robustness and other
+      advantages, and the brain uses SDRs extensively. Compare that with
+      vector arrays used in gradient descent systems which tends to be very
+      fragile and requires immense training iterations to make them
+      feasible at all.
+**** TODO Installation
 **** Development
 ***** This Project
-      + We have some default extensions set up in the Cabal file.
-***** TODO Interfacing witth Spiking NEAT (Preliminary)
+      This project initially began as simply an implementation of the
+      traditional NEAT algorithm as it was done in Ruby over 10 years
+      ago. But it has greatly grown in scope.
+      + We are now looking to compose different AI engines, such as NEAT
+	and HTM.
+      + NEAT itself is now Spiking NEAT, and should encompass
+	all the abilities of HyperNEAT and even ES HyperNEAT in
+	"one fell swoop", as it were.
+      + All inter-component communications shall use SDRs, and
+	this will give us a powerful advantage in the compositions,
+	as disparate engines can be easily composed.
+	+ A small caveat is that it will require greater emphasis on
+	  encoding and decoding of SDRs, but that can be used to your
+	  advantage, actually.
+***** Spiking NEAT
+****** TODO Interfacing with Spiking NEAT (Preliminary)
       + During the initial handshake, SN will send to
         the Dealers(s) the initial Population ID(s)
       + The Dealer will start streaming to SN.
@@ -71,7 +99,7 @@
       |    9 | new PopIDs -->      | recd PopIDs update           |                        |         |
       |   10 |                     | if not done                  |                        | Goto  3 |
       |   11 | tidy up resources   | <-- otherwise send EndStream |                        |         |
-****** Multiple simultaneous populations?
+******* Multiple simultaneous populations?
       Since we will initially train on the crypto
       market, we will look at multiple time
       periods. Like 5-minute, 10-minute, 30-minute,
@@ -87,12 +115,12 @@
         error vectors back right away, since what might
         be done on the 5-minute klines may not be
         complete on the 15-minute klines.
-****** Seperate Eval Client?
+******* Seperate Eval Client?
       The Eval Client, while could be a part of the Data Client,
       is made a sperate module for scalabiliy purposes. Since
       the clients can be written in any language, the intent is to
       offer the greatest flexibility possible.
-***** Izhikevich Parameters for various neuron types 
+****** Izhikevich Parameters for various neuron types 
 
       | HsName                | Type                               |    a |    b |   c |    d | Behavior                                                         |
       |-----------------------+------------------------------------+------+------+-----+------+------------------------------------------------------------------|
