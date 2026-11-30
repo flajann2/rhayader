@@ -1,3 +1,5 @@
+{-# LANGUAGE PatternSynonyms #-}
+
 -- | QuickCheck laws and numerical checks for Data.SDR
 -- (Similarity, Statistics & Combinatorics roadmap).
 module Main (main) where
@@ -5,6 +7,7 @@ module Main (main) where
 import Control.Monad (unless, forM)
 import qualified Data.IntSet as IS
 import qualified Data.IntMap.Strict as IM
+import qualified Data.Set as Set
 import System.Exit (exitFailure)
 import System.IO (hSetEncoding, stdout, utf8)
 import System.Random (StdGen, mkStdGen)
@@ -13,6 +16,8 @@ import Test.QuickCheck
 import Data.SDR hiding (choose)
 import qualified Data.SDR.Combinatorics as C
 import Data.SDR.Laws
+import Data.SDR.Visualization
+import Raylib.Types (pattern Vector3)
 
 --------------------------------------------------------------------------------
 -- Generators
@@ -177,7 +182,9 @@ props =
   , ("invDelete removes",          forAll (vectorOf 10 (genSDR 128 10)) $ \xs ->
         let ix = foldr (uncurry invInsert) emptyInverted (zip [0 ..] xs)
             ix' = invDelete 0 ix
-        in 0 `notElem` invExact (head xs) ix' && IM.notMember 0 (overlapCounts (head xs) ix'))
+        in case xs of
+             (x0 : _) -> 0 `notElem` invExact x0 ix' && IM.notMember 0 (overlapCounts x0 ix')
+             []       -> True)
   , ("LSH finds an exact duplicate", forAll (seeded (mkMinHasher 64)) $ \h ->
         forAll (vectorOf 30 (genSDR 1024 20)) $ \xs ->
           let ix = foldr (uncurry lshInsert) (emptyLSH h 16 4) (zip [0 ..] xs)
@@ -186,6 +193,51 @@ props =
         forAll (vectorOf 10 (genSDR 1024 20)) $ \xs ->
           let ix = lshDelete 3 (foldr (uncurry lshInsert) (emptyLSH h 16 4) (zip [0 ..] xs))
           in lshSize ix == 9 && 3 `IS.notMember` lshCandidates (xs !! 3) ix)
+
+    -- Visualization
+  , ("roles: green == red == overlap", forAll (genPair width) $ \(x, y) ->
+        let (rl, rf) = comparisonRoles x y
+            count r  = length . filter (== r)
+        in count BitLead rl == overlap x y && count BitFollow rf == overlap x y
+           && count BitFollow rl == 0 && count BitLead rf == 0)
+  , ("roles: lit cube iff active bit", forAll (genPair width) $ \(x, y) ->
+        let (rl, rf) = comparisonRoles x y
+            lit s rs = map (/= BitOff) rs == [ IS.member i (sdrBits s) | i <- [0 .. sdrWidth s - 1] ]
+        in lit x rl && lit y rf)
+  , ("singleRoles: one per bit, on == weight", forAll (genSDRAnyWeight width) $ \x ->
+        let rs = singleRoles x
+        in length rs == sdrWidth x && length (filter (== BitOn) rs) == sdrWeight x
+           && all (`elem` [BitOn, BitOff]) rs)
+  , ("bitCell: in bounds, no shared cells", forAll (elements [Flat, Lattice]) $ \lay ->
+        forAll (chooseInt (1, 3000)) $ \n ->
+          let (dx, dy, dz) = layoutDims lay n
+              cells        = [ bitCell lay n i | i <- [0 .. n - 1] ]
+              inside (x, y, z) = x >= 0 && x < dx && y >= 0 && y < dy && z >= 0 && z < dz
+          in all inside cells && Set.size (Set.fromList cells) == n)
+  , ("layoutDims: near-square / near-cube", forAll (chooseInt (1, 20000)) $ \n ->
+        let (fx, fy, fz) = layoutDims Flat n
+            (lx, ly, lz) = layoutDims Lattice n
+        in fz == 1 && fy <= fx && (fx - 1) * (fx - 1) < n
+           && ly <= lx && lz <= lx && (lx - 1) ^ (3 :: Int) < n)
+  , ("bitOffset inside sdrExtent", forAll (elements [Flat, Lattice]) $ \lay ->
+        forAll (chooseInt (1, 3000)) $ \n -> forAll (chooseInt (0, n - 1)) $ \i ->
+          let (ex, ey, ez) = sdrExtent defaultVizStyle lay n
+              fits e v   = abs v <= e / 2 + 1e-4
+          in case bitOffset defaultVizStyle lay n i of
+               Vector3 x y z -> fits ex x && fits ey y && fits ez z)
+  , ("rowOrigins: centred, no overlaps", forAll (elements [Flat, Lattice]) $ \lay ->
+        forAll (chooseInt (1, 3000)) $ \n -> forAll (chooseInt (1, 12)) $ \c ->
+          let os           = [ x | Vector3 x _ _ <- rowOrigins defaultVizStyle lay n c ]
+              (ex, _, _)   = sdrExtent defaultVizStyle lay n
+          in length os == c && abs (sum os) < 1e-2 * fromIntegral c * ex
+             && and [ b - a > ex | (a, b) <- zip os (drop 1 os) ])
+
+    -- deriveOverlapping
+  , ("deriveOverlapping: exact overlap, same n and w", forAll (chooseInt (1, 400)) $ \n ->
+        forAll (chooseInt (0, n)) $ \w -> forAll (genSDR n w) $ \base ->
+          forAll (chooseInt (-5, w + 5)) $ \k -> forAll (seeded (deriveOverlapping base k)) $ \y ->
+            let k' = max (max 0 (2 * w - n)) (min w k)
+            in sdrWidth y == n && sdrWeight y == w && overlap base y == k')
 
     -- Section 9
   , ("binary entropy symmetric, max 1", forAll (choose (0, 1)) $ \f ->
@@ -261,7 +313,9 @@ statistical = do
               ("empirical " ++ show dEmp ++ ", analytic " ++ show dAna)
 
   -- Monte Carlo check of overlap mean/variance.
-  let fixed = head (samples 1 (floydSample n w) 9)
+  let fixed = case samples 1 (floydSample n w) 9 of
+                (s0 : _) -> s0
+                []       -> emptySDR n
       os = [ fromIntegral (overlap fixed y) | y <- samples 20000 (floydSample n w) 10 ] :: [Double]
       mu = mean os
       var = mean [ (o - mu) ^ (2 :: Int) | o <- os ]

@@ -86,6 +86,7 @@ library
       , Data.SDR.Composition
       , Data.SDR.Search
       , Data.SDR.Laws
+      , Data.SDR.Visualization
       , Data.Stream.Zio
       , Data.Stream.Zio.Common
       , Data.Stream.Zio.Dealer
@@ -224,4 +225,10 @@ executable playground-sdr
     import:      commons, bincoms
     ghc-options: -rtsopts -with-rtsopts=-N
     main-is:     SDRit.hs
+    hs-source-dirs: playground
+
+executable playground-sdr-viz
+    import:      commons, bincoms
+    ghc-options: -rtsopts -with-rtsopts=-N
+    main-is:     SDRViz.hs
     hs-source-dirs: playground

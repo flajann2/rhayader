@@ -34,11 +34,13 @@ module Data.SDR.Combinatorics
     -- * Sampling
   , floydSample
   , uniformSDR
+  , deriveOverlapping
     -- * Multi-way coincidence
   , expectedKWayOverlap
   ) where
 
 import qualified Data.IntSet as IS
+import qualified Data.Sequence as Seq
 import System.Random (RandomGen, uniformR)
 import Data.SDR.Core
 
@@ -160,6 +162,36 @@ uniformSDR :: RandomGen g => Int -> Int -> g -> (SDR, g)
 uniformSDR n w g =
   let (r, g') = uniformR (0, capacity n w - 1) g
   in (unrank n w r, g')
+
+-- | @deriveOverlapping base k g@: a new SDR with the same width n and
+-- weight w as @base@ that shares exactly k' of its active bits, where
+--
+-- > k' = clamp (max 0 (2w - n), w) k
+--
+-- The lower bound only matters when w > n/2: there are then too few
+-- bits outside @base@ to fill w - k fresh positions, so some overlap is
+-- forced. The kept bits are a uniform k'-subset of @base@; the fresh
+-- bits a uniform subset of the complement. Chaining it gives drifting
+-- sequences; deriving many from one base gives an "anchor" family.
+deriveOverlapping :: RandomGen g => SDR -> Int -> g -> (SDR, g)
+deriveOverlapping base k g0 = (mkSDRUnsafe n (IS.union kept fresh), g2)
+  where
+    n           = sdrWidth base
+    bits        = sdrBits base
+    w           = IS.size bits
+    k'          = max (max 0 (2 * w - n)) (min w k)
+    (kept, g1)  = sampleSubset k' (IS.toAscList bits) g0
+    pool        = [ i | i <- [0 .. n - 1], not (IS.member i bits) ]
+    (fresh, g2) = sampleSubset (w - k') pool g1
+
+-- | m distinct elements of a list, uniformly, by Floyd sampling over
+-- its indices.
+sampleSubset :: RandomGen g => Int -> [Int] -> g -> (IS.IntSet, g)
+sampleSubset m xs g =
+  let v         = Seq.fromList xs
+      len       = Seq.length v
+      (idx, g') = floydSample len (max 0 (min m len)) g
+  in (IS.fromList [ Seq.index v i | i <- IS.toList (sdrBits idx) ], g')
 
 --------------------------------------------------------------------------------
 -- Multi-way coincidence

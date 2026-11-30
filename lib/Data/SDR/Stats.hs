@@ -169,7 +169,10 @@ thresholdFor :: Int     -- ^ width n
              -> Double  -- ^ acceptable false-positive rate ε
              -> Int
 thresholdFor n wx w eps =
-  head [ t | t <- [0 .. min wx w + 1], overlapTail n wx w t <= eps ]
+  case [ t | t <- [0 .. tMax], overlapTail n wx w t <= eps ] of
+    (t : _) -> t
+    []      -> tMax  -- unreachable: the tail is 0 at tMax
+  where tMax = min wx w + 1
 
 --------------------------------------------------------------------------------
 -- Union capacity (roadmap section 3)
